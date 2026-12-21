@@ -451,6 +451,7 @@ export default function Dashboard() {
         background: dark ? t.bg : '#F8FAFC',
         color: t.ink,
         fontFamily: 'Inter, system-ui, sans-serif',
+        overflowX: 'clip',
       }}
     >
       <style>{`
@@ -461,19 +462,66 @@ export default function Dashboard() {
         .uc-fade-in {
           animation: ucFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
+        .uc-dash-header {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 16px 32px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+          align-items: center;
+          justify-content: space-between;
+          position: relative;
+          z-index: 40;
+        }
+        .uc-dash-search {
+          flex: 1 1 260px;
+          max-width: 460px;
+        }
+        .uc-dash-main {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 32px 32px 56px;
+          box-sizing: border-box;
+        }
+        .uc-notif-popover {
+          position: absolute;
+          right: 0;
+          top: 46px;
+          width: 320px;
+          max-width: calc(100vw - 24px);
+          z-index: 60;
+        }
+        @media (max-width: 768px) {
+          .uc-dash-header {
+            padding: 14px 16px;
+            gap: 12px;
+          }
+          .uc-dash-search {
+            order: 3;
+            flex: 1 1 100%;
+            max-width: 100%;
+          }
+          .uc-dash-main {
+            padding: 20px 16px 40px;
+          }
+        }
+        @media (max-width: 600px) {
+          .uc-notif-popover {
+            position: fixed;
+            left: 12px;
+            right: 12px;
+            top: 68px;
+            width: auto;
+            max-width: none;
+          }
+        }
       `}</style>
 
       {/* Topbar */}
       <header
+        className="uc-dash-header"
         style={{
-          width: '100%',
-          boxSizing: 'border-box',
-          padding: '16px 32px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 16,
-          alignItems: 'center',
-          justifyContent: 'space-between',
           background: dark ? t.bg : '#FFFFFF',
           borderBottom: `1px solid ${dark ? t.border : '#E2E8F0'}`,
         }}
@@ -492,7 +540,7 @@ export default function Dashboard() {
             cursor: 'pointer',
           }}
         >
-          <span style={{ width: 34, height: 34, borderRadius: 10, background: '#1D4ED8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ width: 34, height: 34, borderRadius: 10, background: '#1D4ED8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 9l9-5 9 5-9 5-9-5z" />
               <path d="M7 11.5V16c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-4.5" />
@@ -503,9 +551,8 @@ export default function Dashboard() {
 
         {/* Center Search */}
         <div
+          className="uc-dash-search"
           style={{
-            flex: '1 1 280px',
-            maxWidth: 460,
             display: 'flex',
             alignItems: 'center',
             gap: 10,
@@ -515,7 +562,7 @@ export default function Dashboard() {
             background: dark ? t.surface : '#F8FAFC',
           }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}>
             <circle cx="11" cy="11" r="7" />
             <path d="M21 21l-4.3-4.3" />
           </svg>
@@ -537,7 +584,7 @@ export default function Dashboard() {
         </div>
 
         {/* Right Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />
 
           {/* Notification Bell + Popover */}
@@ -559,6 +606,7 @@ export default function Dashboard() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                cursor: 'pointer',
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -582,18 +630,14 @@ export default function Dashboard() {
 
             {notifOpen && (
               <div
+                className="uc-notif-popover"
                 style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 46,
-                  width: 320,
-                  maxWidth: '90vw',
                   borderRadius: 16,
                   border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
                   background: dark ? t.surface : '#FFFFFF',
                   boxShadow: dark ? '0 20px 44px rgba(0,0,0,0.45)' : '0 14px 34px rgba(15,23,42,0.12)',
                   padding: 14,
-                  zIndex: 50,
+                  boxSizing: 'border-box',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -621,7 +665,7 @@ export default function Dashboard() {
                     No Notifications Yet.
                   </p>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 280, overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '60vh', overflowY: 'auto' }}>
                     {recentActivity.map((n) => (
                       <button
                         key={`notif-${n.moduleId}-${n.id}`}
@@ -639,6 +683,7 @@ export default function Dashboard() {
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 3,
+                          cursor: 'pointer',
                         }}
                       >
                         <span style={{ fontSize: 13, fontWeight: 600 }}>{n.title}</span>
@@ -667,6 +712,7 @@ export default function Dashboard() {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
             {initials || 'ST'}
@@ -679,10 +725,11 @@ export default function Dashboard() {
               border: 0,
               background: 'transparent',
               color: t.ink,
-              fontSize: 14,
+              fontSize: 13.5,
               fontWeight: 600,
               cursor: 'pointer',
               padding: '6px 4px',
+              whiteSpace: 'nowrap',
             }}
           >
             Sign out
@@ -690,7 +737,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <main key={currentModule ? currentModule.id : 'overview'} className="uc-fade-in" style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 32px 56px', boxSizing: 'border-box' }}>
+      <main key={currentModule ? currentModule.id : 'overview'} className="uc-fade-in uc-dash-main">
         {!currentModule ? (
           /* ================= OVERVIEW HOME ================= */
           <>
@@ -716,7 +763,7 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 34, fontWeight: 700, letterSpacing: '-0.6px' }}>
+            <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(26px, 4vw, 34px)', fontWeight: 700, letterSpacing: '-0.6px' }}>
               Welcome, {firstName}
             </h1>
             <p style={{ margin: '6px 0 28px', fontSize: 15, color: t.muted }}>
@@ -727,7 +774,7 @@ export default function Dashboard() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
                 gap: 20,
                 marginBottom: 28,
               }}
@@ -748,6 +795,7 @@ export default function Dashboard() {
                     flexDirection: 'column',
                     gap: 14,
                     boxShadow: dark ? '0 8px 24px rgba(0,0,0,0.2)' : '0 4px 16px rgba(15,23,42,0.03)',
+                    cursor: 'pointer',
                   }}
                 >
                   <span
@@ -782,7 +830,7 @@ export default function Dashboard() {
                 borderRadius: 18,
                 border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
                 background: dark ? t.surface : '#FFFFFF',
-                padding: '24px 28px',
+                padding: '20px 22px',
                 boxShadow: dark ? '0 8px 24px rgba(0,0,0,0.2)' : '0 4px 16px rgba(15,23,42,0.03)',
               }}
             >
@@ -808,19 +856,21 @@ export default function Dashboard() {
                       className="uc-btn-ghost"
                       style={{
                         width: '100%',
-                        padding: '12px 16px',
+                        padding: '12px 14px',
                         borderRadius: 12,
                         border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
                         background: dark ? t.bg : '#F8FAFC',
                         color: t.ink,
                         display: 'flex',
+                        flexWrap: 'wrap',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: 12,
+                        gap: 8,
                         textAlign: 'left',
+                        cursor: 'pointer',
                       }}
                     >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 160px' }}>
                         <span style={{ width: 8, height: 8, borderRadius: '50%', background: item.accent, flexShrink: 0 }} />
                         <span style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {item.title}
@@ -839,7 +889,7 @@ export default function Dashboard() {
           /* ================= SELECTED MODULE VIEW ================= */
           <>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => openModule(null)}
@@ -855,11 +905,12 @@ export default function Dashboard() {
                     color: t.ink,
                     fontSize: 13.5,
                     fontWeight: 600,
+                    cursor: 'pointer',
                   }}
                 >
                   ← Back
                 </button>
-                <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 30, fontWeight: 700 }}>
+                <h1 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 'clamp(24px, 4vw, 30px)', fontWeight: 700 }}>
                   {currentModule.label}{' '}
                   <span style={{ fontFamily: "'Instrument Serif', serif", fontStyle: 'italic', fontWeight: 400, color: t.serif }}>
                     hub.
@@ -874,7 +925,7 @@ export default function Dashboard() {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 24, alignItems: 'start' }}>
               {/* Create Form */}
               <form
                 onSubmit={handleCreate}
@@ -882,7 +933,7 @@ export default function Dashboard() {
                   borderRadius: 20,
                   border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
                   background: dark ? t.surface : '#FFFFFF',
-                  padding: 24,
+                  padding: 20,
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 14,
@@ -1005,7 +1056,7 @@ export default function Dashboard() {
                   type="submit"
                   disabled={submitting}
                   className="uc-btn"
-                  style={{ padding: '12px 18px', borderRadius: 12, border: 0, background: '#1D4ED8', color: '#FFFFFF', fontWeight: 600, fontSize: 15 }}
+                  style={{ padding: '12px 18px', borderRadius: 12, border: 0, background: '#1D4ED8', color: '#FFFFFF', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}
                 >
                   {submitting ? 'Saving...' : 'Publish'}
                 </button>
@@ -1035,8 +1086,8 @@ export default function Dashboard() {
                         gap: 8,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                        <h3 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, fontWeight: 700 }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                        <h3 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, fontWeight: 700, wordBreak: 'break-word' }}>
                           {row.title}
                         </h3>
                         {row.user_id === user.id && (
@@ -1076,6 +1127,7 @@ export default function Dashboard() {
                                 color: '#EF4444',
                                 fontSize: 12,
                                 fontWeight: 600,
+                                cursor: 'pointer',
                               }}
                             >
                               Delete
@@ -1084,7 +1136,7 @@ export default function Dashboard() {
                         )}
                       </div>
 
-                      {row.description && <p style={{ margin: 0, fontSize: 14, color: t.muted }}>{row.description}</p>}
+                      {row.description && <p style={{ margin: 0, fontSize: 14, color: t.muted, wordBreak: 'break-word' }}>{row.description}</p>}
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, fontSize: 12, color: currentModule.accent, fontWeight: 600 }}>
                         {row.type && <span>{row.type.toUpperCase()}</span>}
@@ -1095,7 +1147,7 @@ export default function Dashboard() {
                       </div>
 
                       {row.file_url && (
-                        <a href={row.file_url} target="_blank" rel="noreferrer" className="uc-link" style={{ fontSize: 13, color: '#2563EB', width: 'fit-content' }}>
+                        <a href={row.file_url} target="_blank" rel="noreferrer" className="uc-link" style={{ fontSize: 13, color: '#2563EB', width: 'fit-content', wordBreak: 'break-all' }}>
                           Open notes link →
                         </a>
                       )}

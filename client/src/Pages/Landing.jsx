@@ -24,7 +24,7 @@ const TEAM_MEMBERS = [
     role: 'Project Lead & Full-Stack Dev',
     initials: 'MZ',
     department: 'Computer Science (SST)',
-    semester: 'Final Year / 8th Semester',
+    semester: 'Final Year / 7th Semester',
     rollNo: 'F2023266955',
     email: 'f2023266955@umt.edu.pk',
     bio: 'Led architecture, React/Vite UI, and Supabase integration for UniConnect.',
@@ -34,7 +34,7 @@ const TEAM_MEMBERS = [
     role: 'Frontend & UI/UX',
     initials: 'T2',
     department: 'Computer Science (SST)',
-    semester: 'Final Year / 8th Semester',
+    semester: 'Final Year / th Semester',
     rollNo: 'F2023xxxxxx',
     email: 'member2@umt.edu.pk',
     bio: 'Worked on responsive layouts, theme tokens, and interactive flows.',
@@ -44,7 +44,7 @@ const TEAM_MEMBERS = [
     role: 'Backend & Database',
     initials: 'T3',
     department: 'Computer Science (SST)',
-    semester: 'Final Year / 8th Semester',
+    semester: 'Final Year / 7th Semester',
     rollNo: 'F2023xxxxxx',
     email: 'member3@umt.edu.pk',
     bio: 'Handled PostgreSQL tables, auth policies, and data queries.',
@@ -54,7 +54,7 @@ const TEAM_MEMBERS = [
     role: 'QA & Documentation',
     initials: 'T4',
     department: 'Computer Science (SST)',
-    semester: 'Final Year / 8th Semester',
+    semester: 'Final Year / 7th Semester',
     rollNo: 'F2023xxxxxx',
     email: 'member4@umt.edu.pk',
     bio: 'Managed testing, edge cases, and project documentation.',
@@ -132,26 +132,154 @@ export default function Landing() {
         background: t.bg,
         color: t.ink,
         fontFamily: 'Inter, system-ui, sans-serif',
-        overflowX: 'hidden',
+        overflowX: 'clip',
       }}
     >
+      <style>{`
+        .uc-landing-header {
+          max-width: 1200px;
+          width: 100%;
+          box-sizing: border-box;
+          margin: 0 auto;
+          padding: 22px 32px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 16px;
+          align-items: center;
+          justify-content: space-between;
+          position: relative;
+          z-index: 40;
+        }
+        .uc-landing-nav {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          padding: 4px;
+          border-radius: 999px;
+          max-width: 100%;
+          box-sizing: border-box;
+        }
+        .uc-landing-nav-btn {
+          padding: 10px 16px;
+          white-space: nowrap;
+        }
+        .uc-landing-main {
+          flex: 1;
+          max-width: 1200px;
+          width: 100%;
+          box-sizing: border-box;
+          margin: 0 auto;
+          padding: 28px 32px 56px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 32px;
+          align-items: center;
+          align-content: center;
+        }
+        .uc-orbit-viewport {
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          height: 480px;
+        }
+        .uc-orbit-stage {
+          position: relative;
+          width: 480px;
+          height: 480px;
+          flex-shrink: 0;
+          perspective: 1000px;
+          transform-origin: center center;
+        }
+        .uc-section-pad {
+          max-width: 1200px;
+          width: 100%;
+          box-sizing: border-box;
+          margin: 0 auto;
+          padding: 80px 32px;
+        }
+        .uc-contact-pad {
+          max-width: 1200px;
+          width: 100%;
+          box-sizing: border-box;
+          margin: 0 auto;
+          padding: 20px 32px 84px;
+        }
+        .uc-contact-card {
+          padding: 44px 40px;
+        }
+        .uc-footer-pad {
+          max-width: 1200px;
+          width: 100%;
+          box-sizing: border-box;
+          margin: 0 auto;
+          padding: 56px 32px 28px;
+        }
+        @media (max-width: 900px) {
+          .uc-landing-header {
+            padding: 16px 20px;
+            gap: 12px;
+          }
+          .uc-landing-nav {
+            order: 3;
+            width: 100%;
+            justify-content: space-between;
+            border-radius: 16px;
+          }
+          .uc-landing-nav-btn {
+            padding: 8px 10px;
+            font-size: 13px !important;
+          }
+          .uc-landing-main {
+            padding: 16px 20px 44px;
+            gap: 24px;
+          }
+          .uc-section-pad {
+            padding: 56px 20px;
+          }
+          .uc-contact-pad {
+            padding: 12px 20px 60px;
+          }
+          .uc-contact-card {
+            padding: 28px 22px;
+          }
+          .uc-footer-pad {
+            padding: 40px 20px 24px;
+          }
+        }
+        @media (max-width: 560px) {
+          .uc-orbit-viewport {
+            height: 350px;
+          }
+          .uc-orbit-stage {
+            transform: scale(0.72);
+          }
+          .uc-modules-popover {
+            position: fixed !important;
+            left: 16px !important;
+            right: 16px !important;
+            top: 124px !important;
+            width: auto !important;
+          }
+        }
+        @media (max-width: 400px) {
+          .uc-orbit-viewport {
+            height: 300px;
+          }
+          .uc-orbit-stage {
+            transform: scale(0.6);
+          }
+          .uc-landing-nav-btn {
+            padding: 8px 8px;
+            font-size: 12.5px !important;
+          }
+        }
+      `}</style>
+
       {/* Topbar */}
-      <header
-        style={{
-          maxWidth: 1200,
-          width: '100%',
-          boxSizing: 'border-box',
-          margin: '0 auto',
-          padding: '22px 32px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 16,
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          position: 'relative',
-          zIndex: 40,
-        }}
-      >
+      <header className="uc-landing-header">
         <Link
           to="/"
           className="uc-link"
@@ -172,6 +300,7 @@ export default function Landing() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
+              flexShrink: 0,
             }}
           >
             <svg
@@ -204,13 +333,8 @@ export default function Landing() {
         {/* 4-Item Navbar: Dashboard, Modules (Dropdown), About, Contact */}
         <nav
           aria-label="Primary navigation"
+          className="uc-landing-nav"
           style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: 4,
-            padding: 4,
-            borderRadius: 999,
             border: `1px solid ${t.border}`,
             background: t.surface,
           }}
@@ -218,9 +342,8 @@ export default function Landing() {
           <button
             type="button"
             onClick={goToDashboard}
-            className="uc-btn-ghost"
+            className="uc-btn-ghost uc-landing-nav-btn"
             style={{
-              padding: '10px 16px',
               borderRadius: 999,
               border: '1px solid transparent',
               background: 'transparent',
@@ -239,9 +362,8 @@ export default function Landing() {
               type="button"
               onClick={() => setModulesOpen((prev) => !prev)}
               aria-expanded={modulesOpen}
-              className="uc-btn-ghost"
+              className="uc-btn-ghost uc-landing-nav-btn"
               style={{
-                padding: '10px 16px',
                 borderRadius: 999,
                 border: '1px solid transparent',
                 background: modulesOpen ? (dark ? 'rgba(37,99,235,0.18)' : '#EEF2FF') : 'transparent',
@@ -276,6 +398,7 @@ export default function Landing() {
 
             {modulesOpen && (
               <div
+                className="uc-modules-popover"
                 style={{
                   position: 'absolute',
                   top: 48,
@@ -323,9 +446,8 @@ export default function Landing() {
           <button
             type="button"
             onClick={() => scrollToSection('about')}
-            className="uc-btn-ghost"
+            className="uc-btn-ghost uc-landing-nav-btn"
             style={{
-              padding: '10px 16px',
               borderRadius: 999,
               border: '1px solid transparent',
               background: 'transparent',
@@ -341,9 +463,8 @@ export default function Landing() {
           <button
             type="button"
             onClick={() => scrollToSection('contact')}
-            className="uc-btn-ghost"
+            className="uc-btn-ghost uc-landing-nav-btn"
             style={{
-              padding: '10px 16px',
               borderRadius: 999,
               border: '1px solid transparent',
               background: 'transparent',
@@ -357,20 +478,21 @@ export default function Landing() {
           </button>
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />
           <Link
             to="/signin"
             className="uc-btn"
             style={{
-              padding: '12px 20px',
+              padding: '10px 18px',
               borderRadius: 999,
               background: t.btn,
               color: t.btnInk,
               fontWeight: 600,
-              fontSize: 15,
+              fontSize: 14,
               textDecoration: 'none',
               display: 'inline-block',
+              whiteSpace: 'nowrap',
             }}
           >
             Sign in
@@ -379,25 +501,11 @@ export default function Landing() {
       </header>
 
       {/* Hero (2-column split) */}
-      <main
-        style={{
-          flex: 1,
-          maxWidth: 1200,
-          width: '100%',
-          boxSizing: 'border-box',
-          margin: '0 auto',
-          padding: '28px 32px 56px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 32,
-          alignItems: 'center',
-          alignContent: 'center',
-        }}
-      >
+      <main className="uc-landing-main">
         {/* Left Column */}
         <div
           style={{
-            flex: '1 1 460px',
+            flex: '1 1 380px',
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
@@ -426,10 +534,10 @@ export default function Landing() {
             style={{
               margin: 0,
               fontFamily: "'Space Grotesk', sans-serif",
-              fontSize: 64,
-              lineHeight: 1,
+              fontSize: 'clamp(38px, 6vw, 64px)',
+              lineHeight: 1.05,
               fontWeight: 700,
-              letterSpacing: '-2px',
+              letterSpacing: '-1.5px',
               color: t.ink,
             }}
           >
@@ -440,7 +548,7 @@ export default function Landing() {
                 fontFamily: "'Instrument Serif', serif",
                 fontStyle: 'italic',
                 fontWeight: 400,
-                fontSize: 74,
+                fontSize: 'clamp(44px, 7vw, 74px)',
                 letterSpacing: '-1px',
                 color: t.serif,
               }}
@@ -450,7 +558,7 @@ export default function Landing() {
             around you.
           </h1>
 
-          <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: t.muted, maxWidth: 470 }}>
+          <p style={{ margin: 0, fontSize: 'clamp(15px, 2vw, 18px)', lineHeight: 1.6, color: t.muted, maxWidth: 470 }}>
             Lost items, used books, notes and complaints — four services, one account.
           </p>
 
@@ -459,12 +567,12 @@ export default function Landing() {
               to="/signup"
               className="uc-btn"
               style={{
-                padding: '15px 26px',
+                padding: '14px 24px',
                 borderRadius: 999,
                 background: t.btn,
                 color: t.btnInk,
                 fontWeight: 600,
-                fontSize: 16,
+                fontSize: 15,
                 textDecoration: 'none',
                 display: 'inline-block',
               }}
@@ -476,13 +584,13 @@ export default function Landing() {
               onClick={handleGoogle}
               className="uc-btn-ghost"
               style={{
-                padding: '15px 26px',
+                padding: '14px 24px',
                 borderRadius: 999,
                 border: `1px solid ${t.border}`,
                 background: 'transparent',
                 color: t.ink,
                 fontWeight: 600,
-                fontSize: 16,
+                fontSize: 15,
                 cursor: 'pointer',
               }}
             >
@@ -496,10 +604,12 @@ export default function Landing() {
             onSubmit={handleSearch}
             style={{
               maxWidth: 470,
+              width: '100%',
+              boxSizing: 'border-box',
               display: 'flex',
               alignItems: 'center',
               gap: 10,
-              padding: '6px 6px 6px 16px',
+              padding: '6px 6px 6px 14px',
               borderRadius: 14,
               border: `1px solid ${t.border}`,
               background: t.surface,
@@ -514,6 +624,7 @@ export default function Landing() {
               strokeWidth="2"
               strokeLinecap="round"
               aria-hidden="true"
+              style={{ flexShrink: 0 }}
             >
               <circle cx="11" cy="11" r="7" />
               <path d="M21 21l-4.3-4.3" />
@@ -543,7 +654,7 @@ export default function Landing() {
                 border: 0,
                 background: 'transparent',
                 color: t.ink,
-                fontSize: 15,
+                fontSize: 14.5,
                 outline: 'none',
               }}
             />
@@ -559,6 +670,7 @@ export default function Landing() {
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
+                flexShrink: 0,
               }}
             >
               Search
@@ -567,172 +679,178 @@ export default function Landing() {
         </div>
 
         {/* Right Column: Single Blue Orbit */}
-        <div style={{ flex: '1 1 460px', minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-          <div style={{ position: 'relative', width: 480, height: 480, maxWidth: '100%', perspective: 1000 }}>
-            <div
-              style={{
-                position: 'absolute',
-                inset: 30,
-                borderRadius: '50%',
-                background: `radial-gradient(circle, ${t.glow} 0%, rgba(0,0,0,0) 65%)`,
-              }}
-            />
-            <div
-              className="uc-spin"
-              style={{
-                position: 'absolute',
-                left: 10,
-                top: 165,
-                width: 460,
-                height: 150,
-                borderRadius: '50%',
-              border: `2px dashed ${dark ? '#60A5FA' : '#1D4ED8'}`,
-                opacity: 1,
-                transform: 'rotate(-16deg)',
-              }}
-            />
-            <div
-              className="uc-f"
-              style={{
-                position: 'absolute',
-                left: 118,
-                top: 118,
-                width: 244,
-                height: 244,
-                borderRadius: '50%',
-                background:
-                  'radial-gradient(circle at 32% 28%, #DBEAFE 0%, #60A5FA 22%, #2563EB 48%, #1D4ED8 76%, #0F2557 100%)',
-                boxShadow: '0 40px 90px rgba(37,99,235,0.34)',
-              }}
-            />
+        <div style={{ flex: '1 1 380px', minWidth: 0, display: 'flex', justifyContent: 'center' }}>
+          <div className="uc-orbit-viewport">
+            <div className="uc-orbit-stage">
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 30,
+                  borderRadius: '50%',
+                  background: `radial-gradient(circle, ${t.glow} 0%, rgba(0,0,0,0) 65%)`,
+                }}
+              />
+              <div
+                className="uc-spin"
+                style={{
+                  position: 'absolute',
+                  left: 10,
+                  top: 165,
+                  width: 460,
+                  height: 150,
+                  borderRadius: '50%',
+                  border: `2px dashed ${dark ? '#60A5FA' : '#1D4ED8'}`,
+                  opacity: 1,
+                  transform: 'rotate(-16deg)',
+                }}
+              />
+              <div
+                className="uc-f"
+                style={{
+                  position: 'absolute',
+                  left: 118,
+                  top: 118,
+                  width: 244,
+                  height: 244,
+                  borderRadius: '50%',
+                  background:
+                    'radial-gradient(circle at 32% 28%, #DBEAFE 0%, #60A5FA 22%, #2563EB 48%, #1D4ED8 76%, #0F2557 100%)',
+                  boxShadow: '0 40px 90px rgba(37,99,235,0.34)',
+                }}
+              />
 
-            <button
-              type="button"
-              onClick={goToDashboard}
-              className="uc-f2 uc-btn-ghost"
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 70,
-                transform: 'rotateY(22deg) rotateX(6deg)',
-                padding: '12px 16px 12px 12px',
-                borderRadius: 16,
-                background: t.chip,
-                border: `1px solid ${t.border}`,
-                boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontWeight: 600,
-                fontSize: 15,
-                color: t.ink,
-                cursor: 'pointer',
-              }}
-            >
-              <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M21 21l-4.3-4.3" />
-                </svg>
-              </span>
-              Lost &amp; Found
-            </button>
+              <button
+                type="button"
+                onClick={goToDashboard}
+                className="uc-f2 uc-btn-ghost"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 70,
+                  transform: 'rotateY(22deg) rotateX(6deg)',
+                  padding: '12px 16px 12px 12px',
+                  borderRadius: 16,
+                  background: t.chip,
+                  border: `1px solid ${t.border}`,
+                  boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontWeight: 600,
+                  fontSize: 15,
+                  color: t.ink,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M21 21l-4.3-4.3" />
+                  </svg>
+                </span>
+                Lost &amp; Found
+              </button>
 
-            <button
-              type="button"
-              onClick={goToDashboard}
-              className="uc-f uc-btn-ghost"
-              style={{
-                position: 'absolute',
-                right: 0,
-                top: 40,
-                transform: 'rotateY(-22deg) rotateX(6deg)',
-                padding: '12px 16px 12px 12px',
-                borderRadius: 16,
-                background: t.chip,
-                border: `1px solid ${t.border}`,
-                boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontWeight: 600,
-                fontSize: 15,
-                color: t.ink,
-                cursor: 'pointer',
-              }}
-            >
-              <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 7h16l-1.5 12h-13z" />
-                  <path d="M9 7a3 3 0 0 1 6 0" />
-                </svg>
-              </span>
-              Marketplace
-            </button>
+              <button
+                type="button"
+                onClick={goToDashboard}
+                className="uc-f uc-btn-ghost"
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 40,
+                  transform: 'rotateY(-22deg) rotateX(6deg)',
+                  padding: '12px 16px 12px 12px',
+                  borderRadius: 16,
+                  background: t.chip,
+                  border: `1px solid ${t.border}`,
+                  boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontWeight: 600,
+                  fontSize: 15,
+                  color: t.ink,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 7h16l-1.5 12h-13z" />
+                    <path d="M9 7a3 3 0 0 1 6 0" />
+                  </svg>
+                </span>
+                Marketplace
+              </button>
 
-            <button
-              type="button"
-              onClick={goToDashboard}
-              className="uc-f uc-btn-ghost"
-              style={{
-                position: 'absolute',
-                left: 20,
-                bottom: 50,
-                transform: 'rotateY(22deg) rotateX(-6deg)',
-                padding: '12px 16px 12px 12px',
-                borderRadius: 16,
-                background: t.chip,
-                border: `1px solid ${t.border}`,
-                boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontWeight: 600,
-                fontSize: 15,
-                color: t.ink,
-                cursor: 'pointer',
-              }}
-            >
-              <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M6 3h9l4 4v14H6z" />
-                  <path d="M9 12h7M9 16h7" />
-                </svg>
-              </span>
-              Notes
-            </button>
+              <button
+                type="button"
+                onClick={goToDashboard}
+                className="uc-f uc-btn-ghost"
+                style={{
+                  position: 'absolute',
+                  left: 20,
+                  bottom: 50,
+                  transform: 'rotateY(22deg) rotateX(-6deg)',
+                  padding: '12px 16px 12px 12px',
+                  borderRadius: 16,
+                  background: t.chip,
+                  border: `1px solid ${t.border}`,
+                  boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontWeight: 600,
+                  fontSize: 15,
+                  color: t.ink,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 3h9l4 4v14H6z" />
+                    <path d="M9 12h7M9 16h7" />
+                  </svg>
+                </span>
+                Notes
+              </button>
 
-            <button
-              type="button"
-              onClick={goToDashboard}
-              className="uc-f2 uc-btn-ghost"
-              style={{
-                position: 'absolute',
-                right: 0,
-                bottom: 96,
-                transform: 'rotateY(-22deg) rotateX(-6deg)',
-                padding: '12px 16px 12px 12px',
-                borderRadius: 16,
-                background: t.chip,
-                border: `1px solid ${t.border}`,
-                boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontWeight: 600,
-                fontSize: 15,
-                color: t.ink,
-                cursor: 'pointer',
-              }}
-            >
-              <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M4 5h16v11H9l-5 4z" />
-                  <path d="M12 8v3M12 13.5v.5" />
-                </svg>
-              </span>
-              Complaints
-            </button>
+              <button
+                type="button"
+                onClick={goToDashboard}
+                className="uc-f2 uc-btn-ghost"
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  bottom: 96,
+                  transform: 'rotateY(-22deg) rotateX(-6deg)',
+                  padding: '12px 16px 12px 12px',
+                  borderRadius: 16,
+                  background: t.chip,
+                  border: `1px solid ${t.border}`,
+                  boxShadow: '0 18px 40px rgba(0,0,0,0.22)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontWeight: 600,
+                  fontSize: 15,
+                  color: t.ink,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span style={{ width: 32, height: 32, borderRadius: 9, background: t.chipTag, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 5h16v11H9l-5 4z" />
+                    <path d="M12 8v3M12 13.5v.5" />
+                  </svg>
+                </span>
+                Complaints
+              </button>
+            </div>
           </div>
         </div>
       </main>
@@ -745,10 +863,10 @@ export default function Landing() {
             display: 'flex',
             width: 'max-content',
             gap: 40,
-            padding: '18px 0',
+            padding: '16px 0',
             fontFamily: "'Space Grotesk', sans-serif",
             fontWeight: 700,
-            fontSize: 20,
+            fontSize: 'clamp(16px, 2.5vw, 20px)',
             whiteSpace: 'nowrap',
           }}
         >
@@ -762,16 +880,7 @@ export default function Landing() {
       </div>
 
       {/* About Section */}
-      <section
-        id="about"
-        style={{
-          maxWidth: 1200,
-          width: '100%',
-          boxSizing: 'border-box',
-          margin: '0 auto',
-          padding: '80px 32px',
-        }}
-      >
+      <section id="about" className="uc-section-pad">
         <div style={{ maxWidth: 680, marginBottom: 40 }}>
           <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#2563EB' }}>
             About UniConnect
@@ -780,7 +889,7 @@ export default function Landing() {
             style={{
               margin: '10px 0 14px',
               fontFamily: "'Space Grotesk', sans-serif",
-              fontSize: 40,
+              fontSize: 'clamp(28px, 4vw, 40px)',
               fontWeight: 700,
               letterSpacing: '-1px',
               color: t.ink,
@@ -799,7 +908,7 @@ export default function Landing() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))',
             gap: 20,
             alignItems: 'start',
           }}
@@ -925,22 +1034,13 @@ export default function Landing() {
       </section>
 
       {/* Contact Section */}
-      <section
-        id="contact"
-        style={{
-          maxWidth: 1200,
-          width: '100%',
-          boxSizing: 'border-box',
-          margin: '0 auto',
-          padding: '20px 32px 84px',
-        }}
-      >
+      <section id="contact" className="uc-contact-pad">
         <div
+          className="uc-contact-card"
           style={{
             borderRadius: 24,
             border: `1px solid ${t.border}`,
             background: t.surface,
-            padding: '44px 40px',
             display: 'flex',
             flexWrap: 'wrap',
             gap: 28,
@@ -956,7 +1056,7 @@ export default function Landing() {
               style={{
                 margin: '10px 0 12px',
                 fontFamily: "'Space Grotesk', sans-serif",
-                fontSize: 34,
+                fontSize: 'clamp(26px, 4vw, 34px)',
                 fontWeight: 700,
                 letterSpacing: '-0.8px',
                 color: t.ink,
@@ -969,7 +1069,7 @@ export default function Landing() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 240 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 220, width: '100%', maxWidth: 260 }}>
             <a
               href="https://mail.google.com/mail/?view=cm&fs=1&to=support@uniconnect.umt.edu.pk"
               target="_blank"
@@ -988,7 +1088,7 @@ export default function Landing() {
             >
               Email Support
             </a>
-            <span style={{ fontSize: 13, color: t.muted, textAlign: 'center' }}>
+            <span style={{ fontSize: 13, color: t.muted, textAlign: 'center', wordBreak: 'break-word' }}>
               support@uniconnect.umt.edu.pk
             </span>
           </div>
@@ -1003,20 +1103,12 @@ export default function Landing() {
           marginTop: 20,
         }}
       >
-        <div
-          style={{
-            maxWidth: 1200,
-            width: '100%',
-            boxSizing: 'border-box',
-            margin: '0 auto',
-            padding: '56px 32px 28px',
-          }}
-        >
+        <div className="uc-footer-pad">
           {/* Top Grid */}
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
               gap: 36,
               paddingBottom: 40,
               borderBottom: `1px solid ${t.border}`,
@@ -1204,7 +1296,7 @@ export default function Landing() {
                   target="_blank"
                   rel="noreferrer"
                   className="uc-link"
-                  style={{ width: 'fit-content', color: '#2563EB', fontSize: 14, fontWeight: 500, textDecoration: 'none' }}
+                  style={{ width: 'fit-content', color: '#2563EB', fontSize: 14, fontWeight: 500, textDecoration: 'none', wordBreak: 'break-word' }}
                 >
                   support@uniconnect.umt.edu.pk
                 </a>

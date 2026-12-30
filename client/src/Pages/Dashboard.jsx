@@ -93,6 +93,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null)
   const [authChecking, setAuthChecking] = useState(true)
   const [items, setItems] = useState([])
+  const [counts, setCounts] = useState({})
   const [recentActivity, setRecentActivity] = useState([])
   const [notifOpen, setNotifOpen] = useState(false)
   const [clearedNotifAt, setClearedNotifAt] = useState(() => localStorage.getItem('uniconnect-notif-cleared') || '')
@@ -100,7 +101,15 @@ export default function Dashboard() {
   const [loadingRecent, setLoadingRecent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [search, setSearch] = useState(searchParams.get('q') || '')
+
+  // 2 Filters (Module Feed)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [ownerFilter, setOwnerFilter] = useState('all') // 'all' | 'mine'
+
+  // Profile & Role state
+  const [profile, setProfile] = useState(null)
 
   // Form states
   const [title, setTitle] = useState('')
@@ -115,6 +124,11 @@ export default function Dashboard() {
   const [fileUrl, setFileUrl] = useState('')
   const [category, setCategory] = useState('General')
 
+  // Edit modal states
+  const [editingItem, setEditingItem] = useState(null)
+  const [editForm, setEditForm] = useState({})
+  const [savingEdit, setSavingEdit] = useState(false)
+
   const activeTab = useMemo(() => {
     const tab = searchParams.get('tab')
     return MODULES.some((m) => m.id === tab) ? tab : null
@@ -124,6 +138,17 @@ export default function Dashboard() {
     () => MODULES.find((m) => m.id === activeTab) || null,
     [activeTab]
   )
+
+  const showSuccess = (msg) => {
+    setSuccess(msg)
+    setError('')
+  }
+
+  useEffect(() => {
+    if (!success) return
+    const timer = setTimeout(() => setSuccess(''), 4000)
+    return () => clearTimeout(timer)
+  }, [success])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -162,6 +187,28 @@ export default function Dashboard() {
     }
   }, [navigate])
 
+  // Load current user profile & role from public.users
+  useEffect(() => {
+    if (!user) return
+    let active = true
+
+    supabase
+      .from('users')
+      .select('id, email, full_name, role, avatar_url')
+      .eq('id', user.id)
+      .single()
+      .then(({ data }) => {
+        if (!active || !data) return
+        setProfile(data)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [user])
+
+  const isAdmin = (profile?.role || '').toLowerCase() === 'admin'
+
   // Close notifications popover when clicking outside
   useEffect(() => {
     if (!notifOpen) return
@@ -173,6 +220,28 @@ export default function Dashboard() {
     document.addEventListener('mousedown', onDocClick)
     return () => document.removeEventListener('mousedown', onDocClick)
   }, [notifOpen])
+
+  // Load real DB counts for all 4 modules
+  useEffect(() => {
+    if (!user) return
+    let active = true
+
+    Promise.all(
+      MODULES.map((m) =>
+        supabase
+          .from(m.table)
+          .select('*', { count: 'exact', head: true })
+          .then(({ count }) => [m.id, count ?? 0])
+      )
+    ).then((entries) => {
+      if (!active) return
+      setCounts(Object.fromEntries(entries))
+    })
+
+    return () => {
+      active = false
+    }
+  }, [user, activeTab, items.length])
 
   // Load recent activity across all 4 tables (used for Overview + Notifications)
   useEffect(() => {
@@ -214,7 +283,7 @@ export default function Dashboard() {
     }
   }, [user, activeTab])
 
-  // Load active module records
+  // Load active module records (with author info when available)
   useEffect(() => {
     if (!user || !currentModule) return
     let active = true
@@ -223,17 +292,28 @@ export default function Dashboard() {
 
     supabase
       .from(currentModule.table)
-      .select('*')
+      .select('*, users:user_id ( full_name, email, avatar_url )')
       .order('created_at', { ascending: false })
-      .then(({ data, error: fetchErr }) => {
+      .then(async ({ data, error: fetchErr }) => {
         if (!active) return
-        setLoading(false)
         if (fetchErr) {
-          setError(fetchErr.message)
-          setItems([])
-        } else {
-          setItems(data || [])
+          // Fallback if FK alias isn't exposed under RLS
+          const fallback = await supabase
+            .from(currentModule.table)
+            .select('*')
+            .order('created_at', { ascending: false })
+          if (!active) return
+          setLoading(false)
+          if (fallback.error) {
+            setError(fallback.error.message)
+            setItems([])
+          } else {
+            setItems(fallback.data || [])
+          }
+          return
         }
+        setLoading(false)
+        setItems(data || [])
       })
 
     return () => {
@@ -250,7 +330,11 @@ export default function Dashboard() {
     }
     setSearchParams(next)
     setError('')
+    setSuccess('')
     setNotifOpen(false)
+    setEditingItem(null)
+    setStatusFilter('all')
+    setOwnerFilter('all')
   }
 
   const handleLogoClick = (e) => {
@@ -278,30 +362,46 @@ export default function Dashboard() {
   const handleCreate = async (e) => {
     e.preventDefault()
     if (!user || !currentModule) return
+
+    const cleanTitle = title.trim()
+    if (!cleanTitle) {
+      setError('Title is required.')
+      return
+    }
+    if (activeTab === 'marketplace' && (price === '' || Number(price) <= 0)) {
+      setError('Please enter a valid price greater than 0.')
+      return
+    }
+    if (activeTab === 'notes' && !courseCode.trim()) {
+      setError('Course code is required for notes.')
+      return
+    }
+
     setSubmitting(true)
     setError('')
+    setSuccess('')
 
-    let payload = { user_id: user.id, title, description }
+    let payload = { user_id: user.id, title: cleanTitle, description: description.trim() }
 
     if (activeTab === 'lost-found') {
-      payload = { ...payload, type: lfType, location, contact_info: contactInfo, category: category || 'Other' }
+      payload = { ...payload, type: lfType, location: location.trim(), contact_info: contactInfo.trim(), category: category.trim() || 'Other' }
     } else if (activeTab === 'marketplace') {
       payload = {
         ...payload,
-        price: Number(price || 0),
+        price: Number(price),
         condition,
-        contact_info: contactInfo,
-        category: category || 'Books',
+        contact_info: contactInfo.trim(),
+        category: category.trim() || 'Books',
       }
     } else if (activeTab === 'notes') {
       payload = {
         ...payload,
-        course_code: courseCode || 'CS-301',
-        semester: semester || 'Fall 2026',
-        file_url: fileUrl || 'https://example.com/notes.pdf',
+        course_code: courseCode.trim(),
+        semester: semester.trim() || 'Fall 2026',
+        file_url: fileUrl.trim() || 'https://example.com/notes.pdf',
       }
     } else if (activeTab === 'complaints') {
-      payload = { ...payload, location, category: category || 'General' }
+      payload = { ...payload, location: location.trim(), category: category.trim() || 'General' }
     }
 
     const { data, error: insertErr } = await supabase
@@ -316,7 +416,14 @@ export default function Dashboard() {
       return
     }
 
-    setItems((prev) => [data, ...prev])
+    const enriched = {
+      ...data,
+      users: profile
+        ? { full_name: profile.full_name, email: profile.email, avatar_url: profile.avatar_url }
+        : { email: user.email },
+    }
+
+    setItems((prev) => [enriched, ...prev])
     setRecentActivity((prev) => [
       {
         id: data.id,
@@ -338,11 +445,119 @@ export default function Dashboard() {
     setCourseCode('')
     setSemester('')
     setFileUrl('')
+    showSuccess(`${currentModule.label} record added successfully.`)
+  }
+
+  const openEditModal = (row) => {
+    setError('')
+    setSuccess('')
+    setEditingItem(row)
+    setEditForm({
+      title: row.title || '',
+      description: row.description || '',
+      type: row.type || 'lost',
+      location: row.location || '',
+      contact_info: row.contact_info || '',
+      category: row.category || 'General',
+      price: row.price ?? '',
+      condition: row.condition || 'used',
+      course_code: row.course_code || '',
+      semester: row.semester || '',
+      file_url: row.file_url || '',
+    })
+  }
+
+  const handleUpdate = async (e) => {
+    e.preventDefault()
+    if (!currentModule || !editingItem) return
+
+    const cleanTitle = (editForm.title || '').trim()
+    if (!cleanTitle) {
+      setError('Title cannot be empty.')
+      return
+    }
+    if (activeTab === 'marketplace' && (editForm.price === '' || Number(editForm.price) <= 0)) {
+      setError('Please enter a valid price greater than 0.')
+      return
+    }
+    if (activeTab === 'notes' && !(editForm.course_code || '').trim()) {
+      setError('Course code cannot be empty.')
+      return
+    }
+
+    setSavingEdit(true)
+    setError('')
+    setSuccess('')
+
+    let payload = {
+      title: cleanTitle,
+      description: (editForm.description || '').trim(),
+    }
+
+    if (activeTab === 'lost-found') {
+      payload = {
+        ...payload,
+        type: editForm.type,
+        location: (editForm.location || '').trim(),
+        contact_info: (editForm.contact_info || '').trim(),
+        category: (editForm.category || '').trim() || 'Other',
+      }
+    } else if (activeTab === 'marketplace') {
+      payload = {
+        ...payload,
+        price: Number(editForm.price),
+        condition: editForm.condition,
+        contact_info: (editForm.contact_info || '').trim(),
+        category: (editForm.category || '').trim() || 'Books',
+      }
+    } else if (activeTab === 'notes') {
+      payload = {
+        ...payload,
+        course_code: editForm.course_code.trim(),
+        semester: (editForm.semester || '').trim() || 'Fall 2026',
+        file_url: (editForm.file_url || '').trim(),
+      }
+    } else if (activeTab === 'complaints') {
+      payload = {
+        ...payload,
+        location: (editForm.location || '').trim(),
+        category: (editForm.category || '').trim() || 'General',
+      }
+    }
+
+    const { data, error: updErr } = await supabase
+      .from(currentModule.table)
+      .update(payload)
+      .eq('id', editingItem.id)
+      .select()
+      .single()
+
+    setSavingEdit(false)
+    if (updErr) {
+      setError(updErr.message)
+      return
+    }
+
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === editingItem.id ? { ...data, users: item.users } : item
+      )
+    )
+    setRecentActivity((prev) =>
+      prev.map((n) =>
+        n.id === editingItem.id && n.moduleId === currentModule.id
+          ? { ...n, title: data.title, status: data.status }
+          : n
+      )
+    )
+    setEditingItem(null)
+    showSuccess('Record updated successfully.')
   }
 
   const handleStatusChange = async (id, newStatus) => {
     if (!currentModule) return
     setError('')
+    setSuccess('')
     const { error: updErr } = await supabase
       .from(currentModule.table)
       .update({ status: newStatus })
@@ -356,11 +571,16 @@ export default function Dashboard() {
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
     )
+    showSuccess(`Status updated to ${newStatus.replace('_', ' ')}.`)
   }
 
   const handleDelete = async (id) => {
     if (!currentModule) return
+    const confirmed = window.confirm('Are you sure you want to delete this record? This action cannot be undone.')
+    if (!confirmed) return
+
     setError('')
+    setSuccess('')
     const { error: delErr } = await supabase
       .from(currentModule.table)
       .delete()
@@ -372,6 +592,7 @@ export default function Dashboard() {
     }
     setItems((prev) => prev.filter((item) => item.id !== id))
     setRecentActivity((prev) => prev.filter((item) => item.id !== id))
+    showSuccess('Record deleted successfully.')
   }
 
   const handleLogout = async () => {
@@ -379,15 +600,41 @@ export default function Dashboard() {
     navigate('/signin')
   }
 
+  const statusFilterOptions = useMemo(() => {
+    if (activeTab === 'notes') {
+      return [...new Set(items.map((r) => r.semester).filter(Boolean))].sort()
+    }
+    return STATUS_OPTIONS[activeTab] || []
+  }, [activeTab, items])
+
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return items
-    return items.filter((row) =>
-      [row.title, row.description, row.location, row.course_code, row.category]
+    return items.filter((row) => {
+      if (ownerFilter === 'mine' && row.user_id !== user?.id) return false
+
+      if (statusFilter !== 'all') {
+        if (activeTab === 'notes') {
+          if (row.semester !== statusFilter) return false
+        } else if ((row.status || STATUS_OPTIONS[activeTab]?.[0]) !== statusFilter) {
+          return false
+        }
+      }
+
+      if (!q) return true
+      return [
+        row.title,
+        row.description,
+        row.location,
+        row.course_code,
+        row.category,
+        row.contact_info,
+        row.users?.full_name,
+        row.users?.email,
+      ]
         .filter(Boolean)
         .some((val) => String(val).toLowerCase().includes(q))
-    )
-  }, [items, search])
+    })
+  }, [items, search, statusFilter, ownerFilter, activeTab, user?.id])
 
   const filteredRecent = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -434,7 +681,7 @@ export default function Dashboard() {
     )
   }
 
-  const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Student'
+  const fullName = profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || 'Student'
   const firstName = fullName.split(' ')[0]
   const initials = fullName
     .split(' ')
@@ -445,7 +692,6 @@ export default function Dashboard() {
 
   return (
     <div
-      className="uc-fade-in"
       style={{
         minHeight: '100vh',
         background: dark ? t.bg : '#F8FAFC',
@@ -699,12 +945,31 @@ export default function Dashboard() {
             )}
           </div>
 
-          <span
-            title={fullName}
+          {isAdmin && (
+            <span
+              style={{
+                padding: '4px 10px',
+                borderRadius: 999,
+                background: 'rgba(220,38,38,0.14)',
+                color: '#DC2626',
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.04em',
+              }}
+            >
+              ADMIN
+            </span>
+          )}
+
+          <button
+            type="button"
+            title="View & Edit Profile"
+            onClick={() => navigate('/profile')}
             style={{
               width: 36,
               height: 36,
               borderRadius: '50%',
+              border: `1px solid ${dark ? t.border : '#BFDBFE'}`,
               background: dark ? 'rgba(37,99,235,0.22)' : '#DBEAFE',
               color: '#1D4ED8',
               fontSize: 13,
@@ -713,10 +978,22 @@ export default function Dashboard() {
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
+              cursor: 'pointer',
+              padding: 0,
+              overflow: 'hidden',
             }}
           >
-            {initials || 'ST'}
-          </span>
+            {profile?.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt={fullName}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              initials || 'ST'
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleLogout}
@@ -770,7 +1047,7 @@ export default function Dashboard() {
               What would you like to do today?
             </p>
 
-            {/* 4 Clickable Module Cards */}
+            {/* 4 Clickable Module Cards with Live DB Counts */}
             <div
               style={{
                 display: 'grid',
@@ -798,19 +1075,34 @@ export default function Dashboard() {
                     cursor: 'pointer',
                   }}
                 >
-                  <span
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 12,
-                      background: dark ? m.accentBgDark : m.accentBgLight,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <ModuleIcon id={m.id} color={m.accent} />
-                  </span>
+                  <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                    <span
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 12,
+                        background: dark ? m.accentBgDark : m.accentBgLight,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <ModuleIcon id={m.id} color={m.accent} />
+                    </span>
+
+                    <span
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        background: dark ? m.accentBgDark : m.accentBgLight,
+                        color: m.accent,
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {counts[m.id] ?? 0} total
+                    </span>
+                  </div>
 
                   <div>
                     <h2 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, fontWeight: 700, color: t.ink }}>
@@ -888,7 +1180,7 @@ export default function Dashboard() {
         ) : (
           /* ================= SELECTED MODULE VIEW ================= */
           <>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                 <button
                   type="button"
@@ -917,7 +1209,83 @@ export default function Dashboard() {
                   </span>
                 </h1>
               </div>
+
+              {/* 2 Filters */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                {statusFilterOptions.length > 0 && (
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    aria-label={activeTab === 'notes' ? 'Filter by semester' : 'Filter by status'}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      border: `1px solid ${dark ? t.border : '#CBD5E1'}`,
+                      background: dark ? t.surface : '#FFFFFF',
+                      color: t.ink,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <option value="all">{activeTab === 'notes' ? 'All semesters' : 'All statuses'}</option>
+                    {statusFilterOptions.map((st) => (
+                      <option key={st} value={st}>
+                        {st.replace('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <select
+                  value={ownerFilter}
+                  onChange={(e) => setOwnerFilter(e.target.value)}
+                  aria-label="Filter by owner"
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: 10,
+                    border: `1px solid ${dark ? t.border : '#CBD5E1'}`,
+                    background: dark ? t.surface : '#FFFFFF',
+                    color: t.ink,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="all">All posts</option>
+                  <option value="mine">My posts</option>
+                </select>
+
+                {(statusFilter !== 'all' || ownerFilter !== 'all' || search.trim()) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter('all')
+                      setOwnerFilter('all')
+                      setSearch('')
+                    }}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
+                      background: 'transparent',
+                      color: '#2563EB',
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
+
+            {success && (
+              <div style={{ marginBottom: 18, padding: '12px 16px', borderRadius: 12, background: 'rgba(22,163,74,0.12)', border: '1px solid rgba(22,163,74,0.35)', color: '#16A34A', fontSize: 14, fontWeight: 500 }}>
+                {success}
+              </div>
+            )}
 
             {error && (
               <div style={{ marginBottom: 18, padding: '12px 16px', borderRadius: 12, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)', color: '#F87171', fontSize: 14 }}>
@@ -967,7 +1335,7 @@ export default function Dashboard() {
                   <>
                     <input
                       type="number"
-                      min="0"
+                      min="1"
                       step="0.01"
                       required
                       value={price}
@@ -1073,92 +1441,320 @@ export default function Dashboard() {
                     No record found. Please enter form to add.
                   </div>
                 ) : (
-                  filteredItems.map((row) => (
-                    <article
-                      key={row.id}
-                      style={{
-                        borderRadius: 18,
-                        border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
-                        background: dark ? t.surface : '#FFFFFF',
-                        padding: 20,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8,
-                      }}
-                    >
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                        <h3 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, fontWeight: 700, wordBreak: 'break-word' }}>
-                          {row.title}
-                        </h3>
-                        {row.user_id === user.id && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            {STATUS_OPTIONS[activeTab] && (
-                              <select
-                                value={row.status || STATUS_OPTIONS[activeTab][0]}
-                                onChange={(e) => handleStatusChange(row.id, e.target.value)}
-                                aria-label="Update status"
+                  filteredItems.map((row) => {
+                    const authorName =
+                      row.users?.full_name ||
+                      row.users?.email ||
+                      (row.user_id === user.id ? fullName : null)
+
+                    return (
+                      <article
+                        key={row.id}
+                        style={{
+                          borderRadius: 18,
+                          border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
+                          background: dark ? t.surface : '#FFFFFF',
+                          padding: 20,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                          <h3 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 18, fontWeight: 700, wordBreak: 'break-word' }}>
+                            {row.title}
+                          </h3>
+                          {(row.user_id === user.id || isAdmin) && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              {STATUS_OPTIONS[activeTab] && (
+                                <select
+                                  value={row.status || STATUS_OPTIONS[activeTab][0]}
+                                  onChange={(e) => handleStatusChange(row.id, e.target.value)}
+                                  aria-label="Update status"
+                                  style={{
+                                    padding: '5px 10px',
+                                    borderRadius: 999,
+                                    border: `1px solid ${dark ? t.border : '#CBD5E1'}`,
+                                    background: dark ? t.bg : '#F8FAFC',
+                                    color: t.ink,
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  {STATUS_OPTIONS[activeTab].map((st) => (
+                                    <option key={st} value={st}>
+                                      {st.replace('_', ' ')}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(row)}
+                                className="uc-btn-ghost"
                                 style={{
-                                  padding: '5px 10px',
+                                  padding: '5px 12px',
                                   borderRadius: 999,
-                                  border: `1px solid ${dark ? t.border : '#CBD5E1'}`,
-                                  background: dark ? t.bg : '#F8FAFC',
-                                  color: t.ink,
+                                  border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
+                                  background: 'transparent',
+                                  color: '#2563EB',
                                   fontSize: 12,
                                   fontWeight: 600,
                                   cursor: 'pointer',
                                 }}
                               >
-                                {STATUS_OPTIONS[activeTab].map((st) => (
-                                  <option key={st} value={st}>
-                                    {st.replace('_', ' ')}
-                                  </option>
-                                ))}
-                              </select>
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(row.id)}
+                                className="uc-btn-ghost"
+                                style={{
+                                  padding: '5px 12px',
+                                  borderRadius: 999,
+                                  border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
+                                  background: 'transparent',
+                                  color: '#EF4444',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {row.description && <p style={{ margin: 0, fontSize: 14, color: t.muted, wordBreak: 'break-word' }}>{row.description}</p>}
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, fontSize: 12, color: currentModule.accent, fontWeight: 600 }}>
+                          {row.type && <span>{row.type.toUpperCase()}</span>}
+                          {row.price !== undefined && row.price !== null && <span>PKR {row.price}</span>}
+                          {row.course_code && <span>{row.course_code}</span>}
+                          {row.semester && <span>{row.semester}</span>}
+                          {row.location && <span>{row.location}</span>}
+                          {row.status && <span>• {row.status.replace('_', ' ')}</span>}
+                        </div>
+
+                        {row.contact_info && (
+                          <div style={{ fontSize: 13, color: t.ink, marginTop: 2 }}>
+                            <strong>Contact:</strong>{' '}
+                            {row.contact_info.includes('@') ? (
+                              <a href={`mailto:${row.contact_info}`} className="uc-link" style={{ color: '#2563EB' }}>
+                                {row.contact_info}
+                              </a>
+                            ) : (
+                              <a href={`tel:${row.contact_info}`} className="uc-link" style={{ color: '#2563EB' }}>
+                                {row.contact_info}
+                              </a>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(row.id)}
-                              className="uc-btn-ghost"
-                              style={{
-                                padding: '5px 12px',
-                                borderRadius: 999,
-                                border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
-                                background: 'transparent',
-                                color: '#EF4444',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              Delete
-                            </button>
                           </div>
                         )}
-                      </div>
 
-                      {row.description && <p style={{ margin: 0, fontSize: 14, color: t.muted, wordBreak: 'break-word' }}>{row.description}</p>}
+                        {authorName && (
+                          <div style={{ fontSize: 12, color: t.muted }}>
+                            Posted by <strong>{authorName}</strong>
+                          </div>
+                        )}
 
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4, fontSize: 12, color: currentModule.accent, fontWeight: 600 }}>
-                        {row.type && <span>{row.type.toUpperCase()}</span>}
-                        {row.price !== undefined && row.price !== null && <span>PKR {row.price}</span>}
-                        {row.course_code && <span>{row.course_code}</span>}
-                        {row.location && <span>{row.location}</span>}
-                        {row.status && <span>• {row.status.replace('_', ' ')}</span>}
-                      </div>
-
-                      {row.file_url && (
-                        <a href={row.file_url} target="_blank" rel="noreferrer" className="uc-link" style={{ fontSize: 13, color: '#2563EB', width: 'fit-content', wordBreak: 'break-all' }}>
-                          Open notes link →
-                        </a>
-                      )}
-                    </article>
-                  ))
+                        {row.file_url && (
+                          <a href={row.file_url} target="_blank" rel="noreferrer" className="uc-link" style={{ fontSize: 13, color: '#2563EB', width: 'fit-content', wordBreak: 'break-all' }}>
+                            Open notes link →
+                          </a>
+                        )}
+                      </article>
+                    )
+                  })
                 )}
               </div>
             </div>
           </>
         )}
       </main>
+
+      {/* Edit Record Modal */}
+      {editingItem && currentModule && (
+        <div
+          onClick={() => setEditingItem(null)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            width: '100vw',
+            height: '100vh',
+            background: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+            boxSizing: 'border-box',
+            zIndex: 9999,
+          }}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleUpdate}
+            style={{
+              width: '100%',
+              maxWidth: 460,
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              borderRadius: 20,
+              border: `1px solid ${dark ? t.border : '#E2E8F0'}`,
+              background: dark ? t.surface : '#FFFFFF',
+              padding: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h2 style={{ margin: 0, fontFamily: "'Space Grotesk', sans-serif", fontSize: 20, fontWeight: 700, color: t.ink }}>
+                Edit {currentModule.label}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                style={{ border: 0, background: 'transparent', color: t.muted, fontSize: 18, cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {activeTab === 'lost-found' && (
+              <select
+                value={editForm.type || 'lost'}
+                onChange={(e) => setEditForm((f) => ({ ...f, type: e.target.value }))}
+                style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: dark ? t.bg : '#FFFFFF', color: t.ink }}
+              >
+                <option value="lost">Lost item</option>
+                <option value="found">Found item</option>
+              </select>
+            )}
+
+            <input
+              type="text"
+              required
+              value={editForm.title || ''}
+              onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
+              placeholder="Title"
+              style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+            />
+
+            {activeTab === 'marketplace' && (
+              <>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  required
+                  value={editForm.price ?? ''}
+                  onChange={(e) => setEditForm((f) => ({ ...f, price: e.target.value }))}
+                  placeholder="Price (PKR)"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+                />
+                <select
+                  value={editForm.condition || 'used'}
+                  onChange={(e) => setEditForm((f) => ({ ...f, condition: e.target.value }))}
+                  style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: dark ? t.bg : '#FFFFFF', color: t.ink }}
+                >
+                  <option value="used">Used</option>
+                  <option value="like_new">Like New</option>
+                  <option value="new">New</option>
+                </select>
+              </>
+            )}
+
+            {activeTab === 'notes' && (
+              <>
+                <input
+                  type="text"
+                  required
+                  value={editForm.course_code || ''}
+                  onChange={(e) => setEditForm((f) => ({ ...f, course_code: e.target.value }))}
+                  placeholder="Course code (e.g. CS-301)"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+                />
+                <input
+                  type="text"
+                  value={editForm.semester || ''}
+                  onChange={(e) => setEditForm((f) => ({ ...f, semester: e.target.value }))}
+                  placeholder="Semester (e.g. Fall 2026)"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+                />
+                <input
+                  type="url"
+                  value={editForm.file_url || ''}
+                  onChange={(e) => setEditForm((f) => ({ ...f, file_url: e.target.value }))}
+                  placeholder="Drive / PDF link (https://...)"
+                  style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+                />
+              </>
+            )}
+
+            {(activeTab === 'lost-found' || activeTab === 'complaints') && (
+              <input
+                type="text"
+                value={editForm.location || ''}
+                onChange={(e) => setEditForm((f) => ({ ...f, location: e.target.value }))}
+                placeholder="Location (e.g. Library, Block A, Hostel 2)"
+                style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+              />
+            )}
+
+            {(activeTab === 'lost-found' || activeTab === 'marketplace') && (
+              <input
+                type="text"
+                value={editForm.contact_info || ''}
+                onChange={(e) => setEditForm((f) => ({ ...f, contact_info: e.target.value }))}
+                placeholder="Contact info (phone / email)"
+                style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+              />
+            )}
+
+            {activeTab !== 'notes' && (
+              <input
+                type="text"
+                value={editForm.category || ''}
+                onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))}
+                placeholder="Category"
+                style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink }}
+              />
+            )}
+
+            <textarea
+              rows={3}
+              value={editForm.description || ''}
+              onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+              placeholder="Details..."
+              style={{ padding: '10px 12px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink, resize: 'vertical' }}
+            />
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                style={{ padding: '10px 16px', borderRadius: 10, border: `1px solid ${dark ? t.border : '#CBD5E1'}`, background: 'transparent', color: t.ink, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                style={{ padding: '10px 18px', borderRadius: 10, border: 0, background: '#1D4ED8', color: '#FFFFFF', fontWeight: 600, cursor: 'pointer' }}
+              >
+                {savingEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }
